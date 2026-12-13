@@ -1,6 +1,8 @@
 """Registration, login, logout and session tests."""
 
 import pytest
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+from rest_framework_simplejwt.tokens import AccessToken
 
 from library.constants import ROLE_LIBRARIAN, ROLE_MEMBER
 from library.models import User
@@ -116,3 +118,57 @@ def test_logout_clears_the_cookies(api_client, member):
     response = api_client.post("/api/auth/logout/", {}, format="json")
     assert response.status_code == 200
     assert response.cookies["access_token"].value == ""
+
+
+def test_logout_revokes_the_access_token(api_client, member):
+    """A token taken before the logout must not work afterwards."""
+    login = api_client.post(
+        "/api/auth/login/",
+        {"email": member.email, "password": "password123"},
+        format="json",
+    )
+    assert login.status_code == 200
+
+    access = login.cookies["access_token"].value
+    jti = AccessToken(access)["jti"]
+    assert not BlacklistedToken.objects.filter(token__jti=jti).exists()
+
+    api_client.post("/api/auth/logout/", {}, format="json")
+
+    # The token itself is revoked, not just the cookie.
+    assert BlacklistedToken.objects.filter(token__jti=jti).exists()
+
+    # The cookie is still in the jar, but the token behind it is revoked.
+    after = api_client.get("/api/auth/session/")
+    assert after.status_code == 401
+
+
+def test_logout_revokes_the_refresh_token(api_client, member):
+    login = api_client.post(
+        "/api/auth/login/",
+        {"email": member.email, "password": "password123"},
+        format="json",
+    )
+    assert login.status_code == 200
+
+    api_client.post("/api/auth/logout/", {}, format="json")
+
+    refresh = api_client.post("/api/auth/refresh/", {}, format="json")
+    assert refresh.status_code == 401
+
+
+def test_logout_deletion_keeps_the_cookie_attributes(api_client, member):
+    """The deletion has to match the cookie it removes."""
+    login = api_client.post(
+        "/api/auth/login/",
+        {"email": member.email, "password": "password123"},
+        format="json",
+    )
+    original = login.cookies["access_token"]
+
+    response = api_client.post("/api/auth/logout/", {}, format="json")
+    deleted = response.cookies["access_token"]
+
+    assert deleted["httponly"] is True
+    assert deleted["samesite"] == original["samesite"]
+    assert deleted["path"] == original["path"]
