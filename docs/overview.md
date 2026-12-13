@@ -68,11 +68,12 @@ there. `/librarian/overdue` is the late list with the running fines.
 | Role | Email | Password | Note |
 | --- | --- | --- | --- |
 | Librarian | `librarian@lib.com` | `librarian123` | Full access to the desk |
-| Member | `member1@lib.com` | `member123` | Holds an overdue loan |
-| Member | `member2@lib.com` | `member123` | Holds an active loan |
+| Member | `member1@lib.com` | `member123` | Holds two overdue loans |
+| Member | `member2@lib.com` | `member123` | Holds two active loans |
 
-The seed also leaves one overdue loan behind, so the overdue list and the fine
-calculation have something to show immediately.
+The seed also leaves four loans behind: two of them late, so the overdue list
+and the fine calculation have something to show, and `Dune` lent out
+completely, so a member can join its queue.
 
 ## The states every screen handles
 

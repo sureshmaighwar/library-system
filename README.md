@@ -62,8 +62,9 @@ Open <http://localhost:3000> and sign in with one of the demo accounts.
 | Member | `member1@lib.com` | `member123` |
 | Member | `member2@lib.com` | `member123` |
 
-> `member1` holds an overdue loan, so the overdue list and the fine calculation
-> have something to show. `member2` holds an active loan. Both are free to borrow.
+> `member1` holds two overdue loans and `member2` holds two active ones, so the
+> overdue list, the fine calculation and the dashboards all have something to
+> show. `Dune` is lent out completely, so a member can join its queue.
 
 ## Environment variables
 
@@ -109,8 +110,8 @@ library_django
 ```
 
 The schema is applied with `python manage.py migrate` from the `backend/`
-folder. `python manage.py seed_data` loads the demo accounts, 16 titles and an
-overdue loan.
+folder. `python manage.py seed_data` loads the demo accounts, 16 titles and four
+loans.
 
 ## Running the tests
 
