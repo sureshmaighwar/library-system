@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { notify } from "@/components/providers/ToastProvider";
 import { Button } from "@/components/ui/button";
+import { errorMessage, post } from "@/lib/client";
 
 export function ReturnButton({ loanId }: { loanId: string }) {
   const router = useRouter();
@@ -13,19 +15,17 @@ export function ReturnButton({ loanId }: { loanId: string }) {
   async function onReturn() {
     setPending(true);
     setError(null);
-    const response = await fetch("/api/return", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ loanId }),
-    });
-    const data = (await response.json()) as { error?: string };
-    if (!response.ok) {
-      setError(data.error ?? "Could not return this loan.");
+    try {
+      await post("/return/", { loan_id: Number(loanId) });
+      notify("success", "Book returned", "The copy is back on the shelf.");
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
+      setError(message);
+      notify("error", "Could not return", message);
+    } finally {
       setPending(false);
-      return;
     }
-    setPending(false);
-    router.refresh();
   }
 
   return (

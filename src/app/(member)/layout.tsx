@@ -1,10 +1,9 @@
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { ErrorBoundary } from "@/components/features/ErrorBoundary";
 import { AppShell } from "@/components/layout/AppShell";
-import { getCurrentUser } from "@/lib/auth-utils";
+import { requireUser } from "@/lib/session";
 
 export default function MemberLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -16,10 +15,7 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
 
 async function MemberShell({ children }: { children: React.ReactNode }) {
   await connection();
-  const user = await getCurrentUser();
-  if (!user) {
-    redirect("/login");
-  }
+  const user = await requireUser("/catalogue");
 
   return (
     <AppShell user={user}>

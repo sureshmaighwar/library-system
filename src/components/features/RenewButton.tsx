@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { notify } from "@/components/providers/ToastProvider";
 import { Button } from "@/components/ui/button";
+import { errorMessage, post } from "@/lib/client";
 
 export function RenewButton({ loanId, disabled = false }: { loanId: string; disabled?: boolean }) {
   const router = useRouter();
@@ -14,21 +15,17 @@ export function RenewButton({ loanId, disabled = false }: { loanId: string; disa
   async function onRenew() {
     setPending(true);
     setError(null);
-    const response = await fetch("/api/renew", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ loanId }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      const message = data.error ?? "Could not renew this loan.";
+    try {
+      await post("/renew/", { loan_id: Number(loanId) });
+      notify("success", "Loan renewed", "The due date moved forward 14 days.");
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not renew", message);
-      return;
+    } finally {
+      setPending(false);
     }
-    notify("success", "Loan renewed", "The due date moved forward 14 days.");
-    router.refresh();
   }
 
   return (

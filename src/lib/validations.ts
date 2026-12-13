@@ -30,6 +30,12 @@ export const catalogueQuerySchema = z.object({
 
 export type CatalogueQuery = z.infer<typeof catalogueQuerySchema>;
 
+/**
+ * The catalogue form.
+ *
+ * The field names are the ones the UI thinks in. `toItemPayload` turns them
+ * into the body Django expects, so the API contract lives in one place.
+ */
 export const itemSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(200),
   author: z.string().trim().min(1, "Author is required").max(200),
@@ -38,7 +44,29 @@ export const itemSchema = z.object({
   description: z.string().trim().max(2000),
   coverImage: z.string().trim().max(500),
   totalCopies: z.number().int().min(1, "Add at least one copy").max(500),
+  lowStockThreshold: z.number().int().min(0, "Use zero or more").max(100),
 });
+
+export type ItemInput = z.infer<typeof itemSchema>;
+
+/**
+ * The body Django expects when a title is created or edited.
+ *
+ * `category` is the category name; Django creates the category when it does
+ * not exist yet, which keeps the form down to one field.
+ */
+export function toItemPayload(values: ItemInput) {
+  return {
+    title: values.title,
+    author: values.author,
+    isbn: values.isbn,
+    category: values.category,
+    description: values.description,
+    cover_image: values.coverImage,
+    total_copies: values.totalCopies,
+    low_stock_threshold: values.lowStockThreshold,
+  };
+}
 
 export const restockSchema = z.object({
   quantity: z.number().int().min(1, "Add at least one copy").max(500),
@@ -47,7 +75,7 @@ export const restockSchema = z.object({
 
 export const stockSchema = z.object({
   itemId: z.string().min(1),
-  action: z.enum(["ADDED_COPIES", "LOST", "DAMAGED"]),
+  action: z.enum(["ADDED", "LOST", "DAMAGED"]),
   quantity: z.number().int().min(1).max(500),
   reason: z.string().trim().max(200).optional(),
 });
@@ -74,4 +102,3 @@ export const returnSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
-export type ItemInput = z.infer<typeof itemSchema>;

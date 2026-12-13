@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { notify } from "@/components/providers/ToastProvider";
 import { Button } from "@/components/ui/button";
+import { errorMessage, post } from "@/lib/client";
 
 export function PayFineButton({ loanId }: { loanId: string }) {
   const router = useRouter();
@@ -14,21 +15,17 @@ export function PayFineButton({ loanId }: { loanId: string }) {
   async function onPay() {
     setPending(true);
     setError(null);
-    const response = await fetch("/api/fines", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ loanId }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      const message = data.error ?? "Could not mark this fine paid.";
+    try {
+      await post("/fines/pay/", { loan_id: Number(loanId) });
+      notify("success", "Fine marked paid");
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not mark paid", message);
-      return;
+    } finally {
+      setPending(false);
     }
-    notify("success", "Fine marked paid");
-    router.refresh();
   }
 
   return (

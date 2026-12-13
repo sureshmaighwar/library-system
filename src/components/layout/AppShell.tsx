@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { SessionUser } from "@/types";
 
 const memberLinks = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/catalogue", label: "Catalogue", icon: Library },
   { href: "/my-loans", label: "My Loans", icon: BookOpen },
 ];
