@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { ErrorBoundary } from "@/components/features/ErrorBoundary";
 import { AppShell } from "@/components/layout/AppShell";
-import { requireRole } from "@/lib/auth-utils";
+import { requireRole } from "@/lib/session";
 
 export default function LibrarianLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -15,7 +15,7 @@ export default function LibrarianLayout({ children }: { children: React.ReactNod
 
 async function LibrarianShell({ children }: { children: React.ReactNode }) {
   await connection();
-  const user = await requireRole("LIBRARIAN");
+  const user = await requireRole("LIBRARIAN", "/librarian/dashboard");
 
   return (
     <AppShell user={user}>

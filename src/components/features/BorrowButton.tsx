@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { notify } from "@/components/providers/ToastProvider";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { errorMessage, post } from "@/lib/client";
 import { cn } from "@/lib/utils";
 
 export function BorrowButton({
@@ -27,22 +28,17 @@ export function BorrowButton({
   async function onBorrow() {
     setPending(true);
     setError(null);
-    const response = await fetch("/api/borrow", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId }),
-    });
-    const data = (await response.json()) as { error?: string };
-    if (!response.ok) {
-      const message = data.error ?? "Could not borrow this item.";
+    try {
+      await post("/borrow/", { item_id: Number(itemId) });
+      notify("success", "Book borrowed", "It is now on My Loans.");
+      router.push("/my-loans");
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not borrow", message);
       setPending(false);
-      return;
     }
-    notify("success", "Book borrowed", "It is now on My Loans.");
-    router.push("/my-loans");
-    router.refresh();
   }
 
   if (!signedIn) {

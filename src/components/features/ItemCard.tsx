@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BookOpen } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import type { ItemSummary } from "@/types";
+import type { CatalogueItem } from "@/types";
 
 export function ItemCover({
   src,
@@ -14,7 +14,14 @@ export function ItemCover({
   className?: string;
 }) {
   if (src) {
-    return <img src={src} alt="" className={cn("h-full w-full object-cover", className)} />;
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        className={cn("h-full w-full object-cover", className)}
+      />
+    );
   }
 
   return (
@@ -48,19 +55,30 @@ export function copyLabel(availableCopies: number, totalCopies: number) {
   return `${availableCopies} of ${totalCopies} copies available`;
 }
 
-export function ItemCard({ item }: { item: ItemSummary }) {
+export function ItemCard({ item }: { item: CatalogueItem }) {
   return (
     <Link
       href={`/items/${item.id}`}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
       <div className="h-[220px] overflow-hidden">
-        <ItemCover src={item.coverImage} title={item.title} className="transition-transform duration-200 ease-out group-hover:scale-105" />
+        <ItemCover
+          src={item.coverImage}
+          title={item.title}
+          className="transition-transform duration-200 ease-out group-hover:scale-105"
+        />
       </div>
       <div className="grid flex-1 gap-2 p-4">
-        <h2 className="text-base font-semibold leading-snug text-slate-900 group-hover:text-indigo-600">{item.title}</h2>
+        <h2 className="text-base font-semibold leading-snug text-slate-900 group-hover:text-indigo-600">
+          {item.title}
+        </h2>
         <p className="text-sm text-slate-500">{item.author}</p>
-        <span className={cn("mt-auto w-fit rounded-full px-2.5 py-1 text-xs font-medium", availabilityPill(item.availableCopies))}>
+        <span
+          className={cn(
+            "mt-auto w-fit rounded-full px-2.5 py-1 text-xs font-medium",
+            availabilityPill(item.availableCopies),
+          )}
+        >
           {copyLabel(item.availableCopies, item.totalCopies)}
         </span>
       </div>

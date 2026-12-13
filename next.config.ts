@@ -10,7 +10,6 @@ const nextConfig: NextConfig = {
     "**.on.boat.dev",
   ],
   output: "standalone",
-  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

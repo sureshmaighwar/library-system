@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { notify } from "@/components/providers/ToastProvider";
+import { del, errorMessage, post } from "@/lib/client";
 
 export function ItemActions({ item, categories }: { item: EditableItem; categories: string[] }) {
   const router = useRouter();
@@ -23,41 +24,37 @@ export function ItemActions({ item, categories }: { item: EditableItem; categori
   async function removeItem() {
     setPending(true);
     setError(null);
-    const response = await fetch(`/api/items/${item.id}`, { method: "DELETE" });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      const message = data.error ?? "Could not delete that item.";
+    try {
+      await del(`/items/${item.id}/`);
+      notify("success", "Item deleted", item.title);
+      setConfirming(false);
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not delete", message);
-      return;
+    } finally {
+      setPending(false);
     }
-    notify("success", "Item deleted", item.title);
-    setConfirming(false);
-    router.refresh();
   }
 
   async function restockItem() {
     setPending(true);
     setError(null);
-    const response = await fetch(`/api/items/${item.id}/restock`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity, reason }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      const message = data.error ?? "Could not restock that item.";
+    try {
+      await post(`/items/${item.id}/restock/`, { quantity, reason });
+      notify("success", "Copies added", item.title);
+      setRestocking(false);
+      setReason("");
+      setQuantity(1);
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not restock", message);
-      return;
+    } finally {
+      setPending(false);
     }
-    notify("success", "Copies added", item.title);
-    setRestocking(false);
-    setReason("");
-    setQuantity(1);
-    router.refresh();
   }
 
   return (
@@ -78,7 +75,7 @@ export function ItemActions({ item, categories }: { item: EditableItem; categori
         <DialogContent className="rounded-2xl bg-white p-6 text-sm sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-lg">Delete {item.title}?</DialogTitle>
-            <DialogDescription>This removes the title from the catalogue. An item that is still on loan stays.</DialogDescription>
+            <DialogDescription>This removes the title from the catalogue. A title that is still on loan cannot be deleted.</DialogDescription>
           </DialogHeader>
           {error ? <p className="text-sm text-red-500">{error}</p> : null}
           <DialogFooter>

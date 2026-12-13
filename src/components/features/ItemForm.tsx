@@ -8,7 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { itemSchema, type ItemInput } from "@/lib/validations";
+import { errorMessage, post } from "@/lib/client";
+import { itemSchema, toItemPayload, type ItemInput } from "@/lib/validations";
 
 export function ItemForm() {
   const router = useRouter();
@@ -23,23 +24,19 @@ export function ItemForm() {
       description: "",
       coverImage: "",
       totalCopies: 1,
+      lowStockThreshold: 2,
     },
   });
 
   async function onSubmit(values: ItemInput) {
     setError(null);
-    const response = await fetch("/api/items", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(values),
-    });
-    const data = (await response.json()) as { error?: string };
-    if (!response.ok) {
-      setError(data.error ?? "Could not add that item.");
-      return;
+    try {
+      await post("/items/", toItemPayload(values));
+      form.reset();
+      router.refresh();
+    } catch (caught) {
+      setError(errorMessage(caught));
     }
-    form.reset();
-    router.refresh();
   }
 
   return (
@@ -80,12 +77,21 @@ export function ItemForm() {
           <Input id="coverImage" {...form.register("coverImage")} />
         </div>
       </div>
-      <div className="grid gap-2 sm:max-w-xs">
-        <Label htmlFor="totalCopies">Copies</Label>
-        <Input id="totalCopies" type="number" min={1} {...form.register("totalCopies", { valueAsNumber: true })} />
-        {form.formState.errors.totalCopies ? (
-          <p className="text-sm text-red-500">{form.formState.errors.totalCopies.message}</p>
-        ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-2">
+          <Label htmlFor="totalCopies">Copies</Label>
+          <Input id="totalCopies" type="number" min={1} {...form.register("totalCopies", { valueAsNumber: true })} />
+          {form.formState.errors.totalCopies ? (
+            <p className="text-sm text-red-500">{form.formState.errors.totalCopies.message}</p>
+          ) : null}
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="lowStockThreshold">Low stock threshold</Label>
+          <Input id="lowStockThreshold" type="number" min={0} {...form.register("lowStockThreshold", { valueAsNumber: true })} />
+          {form.formState.errors.lowStockThreshold ? (
+            <p className="text-sm text-red-500">{form.formState.errors.lowStockThreshold.message}</p>
+          ) : null}
+        </div>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="description">Description</Label>
