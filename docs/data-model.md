@@ -165,5 +165,8 @@ doubling anything.
 - 2 members: `member1@lib.com` and `member2@lib.com`, both `member123`
 - 16 titles spread over the shelves, with copy counts from 1 to 6, so some are
   out of stock and some are low stock
-- 1 overdue loan for `member1` and 1 active loan for `member2`, so the overdue
+- 4 loans: 2 overdue for `member1` and 2 active for `member2`, so the overdue
   list, the fine calculation and the dashboards have something to show
+
+The number of copies on the shelf is worked out from the loans rather than
+written in by hand, so the stock and the loans can never disagree.
