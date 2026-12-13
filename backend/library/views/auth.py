@@ -54,10 +54,26 @@ def set_auth_cookies(response, tokens):
 
 
 def clear_auth_cookies(response):
+    """Remove the auth cookies.
+
+    The attributes have to match the ones the cookies were written with.
+    A browser matches a cookie on its name, domain and path, but the
+    ``HttpOnly`` flag still decides whether a client treats it as the same
+    cookie, so the deletion is written with the full attribute set.
+    """
     from django.conf import settings
 
-    response.delete_cookie(settings.JWT_AUTH_COOKIE, path=settings.JWT_COOKIE_PATH)
-    response.delete_cookie(settings.JWT_REFRESH_COOKIE, path=settings.JWT_COOKIE_PATH)
+    for name in (settings.JWT_AUTH_COOKIE, settings.JWT_REFRESH_COOKIE):
+        response.set_cookie(
+            name,
+            "",
+            httponly=True,
+            secure=settings.JWT_COOKIE_SECURE,
+            samesite=settings.JWT_COOKIE_SAMESITE,
+            path=settings.JWT_COOKIE_PATH,
+            max_age=0,
+            expires="Thu, 01 Jan 1970 00:00:00 GMT",
+        )
 
 
 class RegisterView(APIView):
@@ -116,11 +132,37 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
-    """Drop the auth cookies."""
+    """Revoke the session.
+
+    Clearing the cookies alone would not be enough: a token that was copied
+    before the logout would stay usable until it expires. Both tokens are
+    therefore added to the blacklist, so the session really ends here.
+    """
 
     permission_classes = [AllowAny]
 
     def post(self, request):
+        from django.conf import settings
+
+        from rest_framework_simplejwt.exceptions import TokenError
+        from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
+
+        from ..authentication import revoke_token
+
+        for cookie_name, token_class in (
+            (settings.JWT_REFRESH_COOKIE, RefreshToken),
+            (settings.JWT_AUTH_COOKIE, AccessToken),
+        ):
+            raw_token = request.COOKIES.get(cookie_name)
+            if not raw_token:
+                continue
+            try:
+                token = token_class(raw_token)
+            except TokenError:
+                # An expired or already revoked token needs no revoking.
+                continue
+            revoke_token(token, request.user if request.user.is_authenticated else None)
+
         response = Response({"ok": True})
         clear_auth_cookies(response)
         return response
