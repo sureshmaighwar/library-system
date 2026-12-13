@@ -28,23 +28,42 @@ CATEGORIES = [
     ("Arts", "arts", "Design, photography, music and film."),
 ]
 
+#: ``(title, author, category, isbn, total_copies)``.
+#:
+#: The number of copies on the shelf is not written here. It is worked out
+#: from the loans below, so the stock can never disagree with the loans.
 ITEMS = [
-    ("The Silent Patient", "Alex Michaelides", "Fiction", "9781250229690", 4, 3),
-    ("Sapiens", "Yuval Noah Harari", "History", "9780062316097", 5, 2),
-    ("Project Hail Mary", "Andy Weir", "Science", "9780593135204", 3, 1),
-    ("Clean Code", "Robert C. Martin", "Technology", "9780132350884", 2, 2),
-    ("The Design of Everyday Things", "Don Norman", "Arts", "9780465050659", 3, 0),
-    ("Educated", "Tara Westover", "History", "9780399590504", 4, 4),
-    ("Thinking, Fast and Slow", "Daniel Kahneman", "Science", "9780374533557", 3, 2),
-    ("Atomic Habits", "James Clear", "Arts", "9780735211292", 6, 5),
-    ("The Pragmatic Programmer", "Andrew Hunt and David Thomas", "Technology", "9780201616224", 2, 1),
-    ("Where the Crawdads Sing", "Delia Owens", "Fiction", "9780735219090", 4, 3),
-    ("The Midnight Library", "Matt Haig", "Fiction", "9780525559474", 1, 1),
-    ("A Brief History of Time", "Stephen Hawking", "Science", "9780553380163", 3, 0),
-    ("The Pragmatic Programmer, 20th Anniversary Edition", "David Thomas and Andy Hunt", "Technology", "9780135957059", 2, 2),
-    ("The Art of Photography", "Michael Freeman", "Arts", "9781781290450", 2, 1),
-    ("Normal People", "Sally Rooney", "Fiction", "9780571334650", 3, 2),
-    ("Dune", "Frank Herbert", "Fiction", "9780441013593", 5, 0),
+    ("The Silent Patient", "Alex Michaelides", "Fiction", "9781250229690", 4),
+    ("Sapiens", "Yuval Noah Harari", "History", "9780062316097", 5),
+    ("Project Hail Mary", "Andy Weir", "Science", "9780593135204", 3),
+    ("Clean Code", "Robert C. Martin", "Technology", "9780132350884", 2),
+    ("The Design of Everyday Things", "Don Norman", "Arts", "9780465050659", 3),
+    ("Educated", "Tara Westover", "History", "9780399590504", 4),
+    ("Thinking, Fast and Slow", "Daniel Kahneman", "Science", "9780374533557", 3),
+    ("Atomic Habits", "James Clear", "Arts", "9780735211292", 6),
+    ("The Pragmatic Programmer", "Andrew Hunt and David Thomas", "Technology", "9780201616224", 2),
+    ("Where the Crawdads Sing", "Delia Owens", "Fiction", "9780735219090", 4),
+    ("The Midnight Library", "Matt Haig", "Fiction", "9780525559474", 1),
+    ("A Brief History of Time", "Stephen Hawking", "Science", "9780553380163", 3),
+    ("The Pragmatic Programmer, 20th Anniversary Edition", "David Thomas and Andy Hunt", "Technology", "9780135957059", 2),
+    ("The Art of Photography", "Michael Freeman", "Arts", "9781781290450", 2),
+    ("Normal People", "Sally Rooney", "Fiction", "9780571334650", 3),
+    ("Dune", "Frank Herbert", "Fiction", "9780441013593", 2),
+]
+
+#: The loans the demo starts with.
+#:
+#: ``(title, member, status, days_overdue)``. A negative number of overdue
+#: days means the loan is late, a positive one means it is still running.
+#:
+#: Two titles are lent out completely, so they have no copies on the shelf and
+#: a member can join their queue. Two loans are late, so the overdue list and
+#: the fine calculation have something to show.
+LOANS = [
+    ("Project Hail Mary", "member1", STATUS_OVERDUE, -4),
+    ("Dune", "member1", STATUS_OVERDUE, -2),
+    ("Dune", "member2", STATUS_ACTIVE, 11),
+    ("Educated", "member2", STATUS_ACTIVE, 11),
 ]
 
 
@@ -84,69 +103,58 @@ class Command(BaseCommand):
         member2 = self._ensure_user(
             "member2", "member2@lib.com", "Member Two", ROLE_MEMBER, "member123"
         )
+        members = {"member1": member1, "member2": member2}
 
-        seen_isbn = set()
-        created_items = []
-        for title, author, category_slug, isbn, total, available in ITEMS:
-            if isbn in seen_isbn:
-                continue
-            seen_isbn.add(isbn)
+        items = {}
+        for title, author, category_slug, isbn, total_copies in ITEMS:
             category = categories[category_slug.lower()]
-            item, created = Item.objects.get_or_create(
+            item, _ = Item.objects.get_or_create(
                 isbn=isbn,
                 defaults={
                     "title": title,
                     "author": author,
                     "category": category,
-                    "total_copies": total,
-                    "available_copies": available,
+                    "total_copies": total_copies,
+                    "available_copies": total_copies,
                     "low_stock_threshold": 2,
                 },
             )
-            created_items.append((item, created))
+            items[title] = item
 
-        # One overdue loan for member1, so the overdue paths have data.
-        overdue_item = next(
-            (item for item, _ in created_items if item.title == "Project Hail Mary"),
-            created_items[0][0],
-        )
-        if not Loan.objects.filter(user=member1, item=overdue_item).exists():
-            now = timezone.now()
-            overdue = Loan.objects.create(
-                user=member1,
-                item=overdue_item,
-                borrowed_at=now - timedelta(days=18),
-                due_date=now - timedelta(days=4),
-                status=STATUS_OVERDUE,
+        now = timezone.now()
+        for title, member_key, status, days_overdue in LOANS:
+            item = items[title]
+            member = members[member_key]
+            if Loan.objects.filter(user=member, item=item).exists():
+                continue
+
+            Loan.objects.create(
+                user=member,
+                item=item,
+                borrowed_at=now - timedelta(days=14),
+                due_date=now + timedelta(days=days_overdue),
+                status=status,
             )
-            overdue_item.available_copies = max(overdue_item.available_copies - 1, 0)
-            overdue_item.save(update_fields=["available_copies", "updated_at"])
             StockLog.objects.create(
-                item=overdue_item,
-                item_title=overdue_item.title,
-                item_isbn=overdue_item.isbn,
-                changed_by=member1,
+                item=item,
+                item_title=item.title,
+                item_isbn=item.isbn,
+                changed_by=member,
                 action=STOCK_BORROWED,
                 quantity=-1,
-                reason="Seeded overdue loan",
+                reason="Seeded loan",
             )
 
-        # One active loan for member2 so the dashboard is not empty.
-        active_item = next(
-            (item for item, _ in created_items if item.title == "Educated"),
-            created_items[1][0],
-        )
-        if not Loan.objects.filter(user=member2, item=active_item).exists():
-            now = timezone.now()
-            Loan.objects.create(
-                user=member2,
-                item=active_item,
-                borrowed_at=now - timedelta(days=3),
-                due_date=now + timedelta(days=11),
-                status=STATUS_ACTIVE,
-            )
-            active_item.available_copies = max(active_item.available_copies - 1, 0)
-            active_item.save(update_fields=["available_copies", "updated_at"])
+        # The copies on the shelf are whatever the loans leave behind. Working
+        # it out here keeps the stock and the loans from disagreeing.
+        for item in items.values():
+            on_loan = item.loans.filter(
+                status__in=[STATUS_ACTIVE, STATUS_OVERDUE]
+            ).count()
+            available = max(item.total_copies - on_loan, 0)
+            if item.available_copies != available:
+                item.available_copies = available
+                item.save(update_fields=["available_copies", "updated_at"])
 
         self.stdout.write(self.style.SUCCESS("Seed complete."))
         self.stdout.write("  librarian@lib.com / librarian123")
