@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { catalogueQuerySchema, itemSchema, loginSchema, registerSchema } from "@/lib/validations";
+import {
+  catalogueQuerySchema,
+  itemSchema,
+  loginSchema,
+  registerSchema,
+  toItemPayload,
+} from "@/lib/validations";
 
 const catalogue = {
   search: "",
@@ -59,6 +65,7 @@ describe("query bounds", () => {
         description: "",
         coverImage: "",
         totalCopies: 1,
+        lowStockThreshold: 2,
       }).success,
     ).toBe(false);
     expect(
@@ -70,7 +77,49 @@ describe("query bounds", () => {
         description: "",
         coverImage: "",
         totalCopies: 0,
+        lowStockThreshold: 2,
       }).success,
     ).toBe(false);
+  });
+
+  it("rejects a negative low stock threshold", () => {
+    expect(
+      itemSchema.safeParse({
+        title: "Book",
+        author: "A",
+        isbn: "123",
+        category: "Fiction",
+        description: "",
+        coverImage: "",
+        totalCopies: 1,
+        lowStockThreshold: -1,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("toItemPayload", () => {
+  it("translates the form fields into the body Django expects", () => {
+    const parsed = itemSchema.parse({
+      title: "Dune",
+      author: "Frank Herbert",
+      isbn: "9780441013593",
+      category: "Science Fiction",
+      description: "A desert planet.",
+      coverImage: "https://example.test/dune.jpg",
+      totalCopies: 4,
+      lowStockThreshold: 2,
+    });
+
+    expect(toItemPayload(parsed)).toEqual({
+      title: "Dune",
+      author: "Frank Herbert",
+      isbn: "9780441013593",
+      category: "Science Fiction",
+      description: "A desert planet.",
+      cover_image: "https://example.test/dune.jpg",
+      total_copies: 4,
+      low_stock_threshold: 2,
+    });
   });
 });

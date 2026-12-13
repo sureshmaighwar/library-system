@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { notify } from "@/components/providers/ToastProvider";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { errorMessage, post } from "@/lib/client";
 import { cn } from "@/lib/utils";
 
 export function ReserveButton({ itemId, signedIn }: { itemId: string; signedIn: boolean }) {
@@ -17,21 +18,17 @@ export function ReserveButton({ itemId, signedIn }: { itemId: string; signedIn: 
   async function onReserve() {
     setPending(true);
     setError(null);
-    const response = await fetch("/api/reserve", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      const message = data.error ?? "Could not reserve this item.";
+    try {
+      await post("/reservations/", { item_id: Number(itemId) });
+      notify("success", "Joined the queue", "We will let you know when a copy is ready.");
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not reserve", message);
-      return;
+    } finally {
+      setPending(false);
     }
-    notify("success", "Joined the queue");
-    router.refresh();
   }
 
   if (!signedIn) {

@@ -1,8 +1,17 @@
+/**
+ * Fine helpers.
+ *
+ * The fine rate and the loan period live in the Django backend
+ * (`backend/library/constants.py`). The values here mirror them so the UI
+ * can show a running fine before a book comes back.
+ */
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Fine rate required by R-18. Stored as cents so currency math stays integer. */
 export const FINE_CENTS_PER_DAY = 50;
 
+/** How long a loan stays open. */
 export const LOAN_PERIOD_DAYS = 14;
 
 /**
@@ -23,14 +32,21 @@ export function formatFine(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-/** Dollar string for Prisma Decimal columns, derived from integer cents. */
-export function centsToAmount(cents: number): string {
-  return (cents / 100).toFixed(2);
+/** The dollar string Django sends, turned into a readable amount. */
+export function formatFineAmount(
+  amount: { toString(): string } | number | string,
+): string {
+  const value =
+    typeof amount === "number" ? amount : Number(amount.toString());
+  if (!Number.isFinite(value)) {
+    return "$0.00";
+  }
+  return `$${value.toFixed(2)}`;
 }
 
-export function formatFineAmount(amount: { toString(): string } | number | string): string {
-  const value = typeof amount === "number" ? amount : Number(amount.toString());
-  return `$${value.toFixed(2)}`;
+/** Integer cents turned into the dollar string the API speaks. */
+export function centsToAmount(cents: number): string {
+  return (cents / 100).toFixed(2);
 }
 
 export function addDays(from: Date, days: number): Date {

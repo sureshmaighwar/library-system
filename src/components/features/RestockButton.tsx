@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { notify } from "@/components/providers/ToastProvider";
 import { Button } from "@/components/ui/button";
+import { errorMessage, post } from "@/lib/client";
 
 export function RestockButton({ itemId }: { itemId: string }) {
   const router = useRouter();
@@ -14,21 +15,17 @@ export function RestockButton({ itemId }: { itemId: string }) {
   async function restock() {
     setPending(true);
     setError(null);
-    const response = await fetch("/api/items/stock", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, action: "ADDED_COPIES", quantity: 1 }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      const message = data.error ?? "Could not restock this item.";
+    try {
+      await post(`/items/${itemId}/restock/`, { quantity: 1, reason: "Restocked" });
+      notify("success", "Copy added");
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not restock", message);
-      return;
+    } finally {
+      setPending(false);
     }
-    notify("success", "Copy added");
-    router.refresh();
   }
 
   return (

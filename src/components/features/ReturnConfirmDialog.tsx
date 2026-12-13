@@ -7,6 +7,7 @@ import { notify } from "@/components/providers/ToastProvider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate } from "@/lib/utils";
+import { errorMessage, post } from "@/lib/client";
 
 export function ReturnConfirmDialog({
   loanId,
@@ -31,22 +32,18 @@ export function ReturnConfirmDialog({
   async function confirmReturn() {
     setPending(true);
     setError(null);
-    const response = await fetch("/api/return", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ loanId }),
-    });
-    const data = (await response.json()) as { error?: string };
-    setPending(false);
-    if (!response.ok) {
-      const message = data.error ?? "Could not return this loan.";
+    try {
+      await post("/return/", { loan_id: Number(loanId) });
+      notify("success", "Book returned", itemTitle);
+      setOpen(false);
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not return", message);
-      return;
+    } finally {
+      setPending(false);
     }
-    notify("success", "Book returned", itemTitle);
-    setOpen(false);
-    router.refresh();
   }
 
   return (

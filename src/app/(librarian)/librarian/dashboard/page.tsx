@@ -7,8 +7,10 @@ import { AlertTriangle, BookOpen, Library, Plus, TrendingDown } from "lucide-rea
 import { ListSkeleton } from "@/components/features/LoadingSkeleton";
 import { RestockButton } from "@/components/features/RestockButton";
 import { buttonVariants } from "@/components/ui/button";
-import { getCurrentUser } from "@/lib/auth-utils";
-import type { LibrarianDashboard } from "@/lib/dashboard";
+import { getLibrarianDashboard } from "@/lib/data";
+import { formatFineAmount } from "@/lib/fines";
+import { getCurrentUser } from "@/lib/session";
+import type { LibrarianDashboard } from "@/types";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -55,7 +57,6 @@ export default function DashboardPage() {
 async function Dashboard() {
   await connection();
   const user = await getCurrentUser();
-  const { getLibrarianDashboard } = await import("@/lib/dashboard");
   const dashboard = await getLibrarianDashboard();
   const name = user?.name?.trim() || "Librarian";
   const today = new Intl.DateTimeFormat("en-US", { dateStyle: "full" }).format(new Date());
@@ -102,29 +103,36 @@ async function Dashboard() {
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-2">
-      <section id="low-stock" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold">Low Stock Alerts</h2>
-        {dashboard.lowStockItems.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">Every title is above its stock threshold.</p>
-        ) : (
-          <ul className="mt-4 grid gap-3">
-            {dashboard.lowStockItems.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
-                <div>
-                  <p className="font-medium">{item.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {item.availableCopies}/{item.totalCopies} available
-                  </p>
-                </div>
-                <RestockButton itemId={item.id} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section id="low-stock" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold">Low Stock Alerts</h2>
+          {dashboard.lowStockItems.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">Every title is above its stock threshold.</p>
+          ) : (
+            <ul className="mt-4 grid gap-3">
+              {dashboard.lowStockItems.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
+                  <div>
+                    <p className="font-medium">{item.title}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {item.availableCopies} left, threshold {item.lowStockThreshold}
+                    </p>
+                  </div>
+                  <RestockButton itemId={item.id} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      <ActivityFeed activity={dashboard.recentActivity} />
+        <ActivityFeed activity={dashboard.recentActivity} />
       </div>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-semibold">Fines outstanding</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Unpaid fines across every member: {formatFineAmount(dashboard.totalUnpaidFines)}. Open reservations: {dashboard.openReservations}.
+        </p>
+      </section>
     </div>
   );
 }

@@ -10,7 +10,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { notify } from "@/components/providers/ToastProvider";
-import { itemSchema, type ItemInput } from "@/lib/validations";
+import { errorMessage, post, put } from "@/lib/client";
+import { itemSchema, toItemPayload, type ItemInput } from "@/lib/validations";
 
 const NEW_CATEGORY = "__new";
 
@@ -23,6 +24,7 @@ export type EditableItem = {
   description: string | null;
   coverImage: string | null;
   totalCopies: number;
+  lowStockThreshold: number;
 };
 
 export function ItemFormModal({
@@ -48,8 +50,7 @@ export function ItemFormModal({
   async function onSubmit(values: ItemInput) {
     setError(null);
     const category = values.category === NEW_CATEGORY ? newCategory.trim() : values.category;
-    const payload = { ...values, category };
-    const checked = itemSchema.safeParse(payload);
+    const checked = itemSchema.safeParse({ ...values, category });
     if (!checked.success) {
       const message = checked.error.issues[0]?.message ?? "Check the item details and try again.";
       setError(message);
@@ -57,22 +58,21 @@ export function ItemFormModal({
       return;
     }
 
-    const response = await fetch(item ? `/api/items/${item.id}` : "/api/items", {
-      method: item ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(checked.data),
-    });
-    const data = (await response.json()) as { error?: string };
-    if (!response.ok) {
-      const message = data.error ?? "Could not save that item.";
+    try {
+      const payload = toItemPayload(checked.data);
+      if (item) {
+        await put(`/items/${item.id}/`, payload);
+      } else {
+        await post("/items/", payload);
+      }
+      notify("success", item ? "Item updated" : "Item added", checked.data.title);
+      onOpenChange(false);
+      router.refresh();
+    } catch (caught) {
+      const message = errorMessage(caught);
       setError(message);
       notify("error", "Could not save", message);
-      return;
     }
-
-    notify("success", item ? "Item updated" : "Item added", checked.data.title);
-    onOpenChange(false);
-    router.refresh();
   }
 
   const categoryOptions = item && !categories.includes(item.category) ? [item.category, ...categories] : categories;
@@ -119,12 +119,17 @@ export function ItemFormModal({
               <Input type="number" min={1} {...form.register("totalCopies", { valueAsNumber: true })} />
             </Field>
           </div>
-          <Field label="Cover image URL">
-            <Input {...form.register("coverImage")} />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Low stock threshold" error={form.formState.errors.lowStockThreshold?.message}>
+              <Input type="number" min={0} {...form.register("lowStockThreshold", { valueAsNumber: true })} />
+            </Field>
+            <Field label="Cover image URL">
+              <Input {...form.register("coverImage")} />
+            </Field>
+          </div>
           <Field label="Description">
             <textarea
-              className="min-h-24 rounded-xl border border-input bg-white px-3 py-2 text-sm outline-none focus-visible:border-ring"
+              className="min-h-24 rounded-xl border border-input bg-white px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               {...form.register("description")}
             />
           </Field>
@@ -169,6 +174,7 @@ function emptyValues(categories: string[]): ItemInput {
     description: "",
     coverImage: "",
     totalCopies: 1,
+    lowStockThreshold: 2,
   };
 }
 
@@ -181,5 +187,6 @@ function valuesFromItem(item: EditableItem): ItemInput {
     description: item.description ?? "",
     coverImage: item.coverImage ?? "",
     totalCopies: item.totalCopies,
+    lowStockThreshold: item.lowStockThreshold,
   };
 }

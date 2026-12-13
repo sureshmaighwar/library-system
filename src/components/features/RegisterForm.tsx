@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { registerAction } from "@/lib/actions";
+import { errorMessage, post } from "@/lib/client";
 import { registerSchema, type RegisterInput } from "@/lib/validations";
 
 export function RegisterForm({ callbackUrl }: { callbackUrl?: string }) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
@@ -19,9 +21,16 @@ export function RegisterForm({ callbackUrl }: { callbackUrl?: string }) {
 
   async function onSubmit(values: RegisterInput) {
     setError(null);
-    const result = await registerAction(values, callbackUrl);
-    if (result?.error) {
-      setError(result.error);
+    try {
+      await post("/auth/register/", {
+        name: values.name,
+        email: values.email,
+        password: values.password,
+      });
+      router.push(callbackUrl ?? "/catalogue");
+      router.refresh();
+    } catch (caught) {
+      setError(errorMessage(caught));
     }
   }
 

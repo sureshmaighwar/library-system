@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/features/EmptyState";
 import { ItemCard } from "@/components/features/ItemCard";
 import { CardSkeleton } from "@/components/features/LoadingSkeleton";
 import { Button } from "@/components/ui/button";
-import { listCatalogue, listCategories } from "@/lib/items";
+import { listCatalogue, listCategories } from "@/lib/data";
 import { catalogueQuerySchema, type CatalogueQuery } from "@/lib/validations";
 
 export const metadata: Metadata = { title: "Catalogue" };
@@ -65,11 +65,17 @@ function catalogueHref(filters: CatalogueQuery, overrides: Partial<CatalogueQuer
 async function CatalogueResults({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await connection();
   const filters = parseFilters(await searchParams);
-  const [{ items, total, page, limit }, categories] = await Promise.all([
-    listCatalogue(filters),
+  const [{ items, total, page, pageSize }, categories] = await Promise.all([
+    listCatalogue({
+      search: filters.search,
+      category: filters.category,
+      available: filters.available,
+      page: filters.page,
+      pageSize: filters.limit,
+    }),
     listCategories(),
   ]);
-  const pageCount = Math.max(1, Math.ceil(total / limit));
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[220px_1fr]">
@@ -100,8 +106,12 @@ async function CatalogueResults({ searchParams }: { searchParams: Promise<Search
             All
           </FilterChip>
           {categories.map((category) => (
-            <FilterChip key={category} href={catalogueHref(filters, { category })} active={filters.category === category}>
-              {category}
+            <FilterChip
+              key={category.id}
+              href={catalogueHref(filters, { category: category.id })}
+              active={filters.category === category.id}
+            >
+              {category.name}
             </FilterChip>
           ))}
         </div>
@@ -170,4 +180,3 @@ function FilterChip({ href, active, children }: { href: string; active: boolean;
     </Link>
   );
 }
-
