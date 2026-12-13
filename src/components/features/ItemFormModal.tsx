@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ export function ItemFormModal({
     resolver: zodResolver(itemSchema),
     defaultValues: item ? valuesFromItem(item) : emptyValues(categories),
   });
-  const selectedCategory = form.watch("category");
+  const selectedCategory = useWatch({ control: form.control, name: "category" });
 
   async function onSubmit(values: ItemInput) {
     setError(null);
