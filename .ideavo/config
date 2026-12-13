@@ -1,0 +1,67 @@
+{
+  "systemSetup": [],
+  "templateName": "custom",
+  "projectDependencies": [
+    {
+      "name": "Install Dependencies",
+      "command": "npm install"
+    },
+    {
+      "name": "Generate Prisma Client",
+      "command": "npx prisma generate"
+    },
+    {
+      "name": "Apply Schema",
+      "command": "npx prisma db push"
+    },
+    {
+      "name": "Seed Database",
+      "command": "npm run db:seed"
+    }
+  ],
+  "codeChecks": [
+    {
+      "name": "Lint",
+      "command": "npm run lint"
+    },
+    {
+      "name": "Typecheck",
+      "command": "npx tsc --noEmit"
+    },
+    {
+      "name": "Test",
+      "command": "npm test"
+    }
+  ],
+  "buildSteps": [
+    {
+      "name": "Build Project",
+      "command": "npm run build"
+    }
+  ],
+  "runStep": [
+    {
+      "name": "Run Dev Server",
+      "command": "npm run dev -- --hostname 0.0.0.0 --port 4000",
+      "port": 4000
+    }
+  ],
+  "deploySteps": [
+    {
+      "name": "Build Docker Image",
+      "command": "docker build -t library-system ."
+    }
+  ],
+  "cleanupFiles": [
+    ".next",
+    "node_modules/.prisma",
+    "node_modules/@prisma/client"
+  ],
+  "packageManager": "npm",
+  "envPaths": [
+    {
+      "name": "default",
+      "path": ".env"
+    }
+  ]
+}
