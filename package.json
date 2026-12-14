@@ -8,10 +8,13 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "backend:dev": "cd backend && ../.venv/bin/python manage.py runserver 0.0.0.0:8000",
-    "backend:migrate": "cd backend && ../.venv/bin/python manage.py migrate",
-    "backend:seed": "cd backend && ../.venv/bin/python manage.py seed_data",
-    "backend:test": "cd backend && ../.venv/bin/pytest"
+    "backend:dev": "node scripts/backend.mjs runserver 0.0.0.0:8000",
+    "backend:setup": "node scripts/setup.mjs",
+    "backend:migrate": "node scripts/backend.mjs migrate",
+    "backend:seed": "node scripts/backend.mjs seed_data",
+    "backend:test": "node scripts/backend.mjs pytest",
+    "backend:shell": "node scripts/backend.mjs shell",
+    "backend:superuser": "node scripts/backend.mjs createsuperuser"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -31,6 +31,7 @@ Every topic has its own page in [`docs/`](docs/):
 | [API reference](docs/api-reference.md) | Every endpoint, who may call it, and its payload |
 | [Authentication](docs/authentication.md) | Cookies, CSRF, roles, and revocation |
 | [Setup](docs/setup.md) | Local setup, Docker, and the environment variables |
+| [Windows setup](docs/local-setup-windows.md) | The same, natively on Windows, without Docker |
 | [Testing](docs/testing.md) | What the automated suites cover |
 
 ## Quick start
@@ -65,6 +66,13 @@ Open <http://localhost:3000> and sign in with one of the demo accounts.
 > `member1` holds two overdue loans and `member2` holds two active ones, so the
 > overdue list, the fine calculation and the dashboards all have something to
 > show. `Dune` is lent out completely, so a member can join its queue.
+
+### On Windows
+
+The quick start above is for macOS and Linux. On Windows, without Docker, use
+[docs/local-setup-windows.md](docs/local-setup-windows.md): it has the
+PowerShell commands, the PostgreSQL service steps and the `setup-backend.ps1`
+and `setup-db.ps1` helpers. The npm scripts are the same on every platform.
 
 ## Environment variables
 

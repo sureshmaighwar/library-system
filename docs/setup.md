@@ -1,5 +1,9 @@
 # Setup
 
+> On Windows? Follow [local-setup-windows.md](./local-setup-windows.md) instead.
+> It has the PowerShell commands, the PostgreSQL service steps and the
+> Windows-specific pitfalls.
+
 ## What you need
 
 | Tool | Version | Why |
@@ -25,6 +29,14 @@ bash scripts/setup-backend.sh
 The script creates a virtualenv in `.venv` and installs
 `backend/requirements.txt` into it. It is safe to run again: an existing
 environment is reused and only the requirements are refreshed.
+
+On Windows use the PowerShell helper instead:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup-backend.ps1
+```
+
+`npm run backend:setup` picks the right one for your platform.
 
 If your distribution ships Python without `ensurepip`, the script falls back to
 `--without-pip` and bootstraps `pip` with the official `get-pip.py`.
@@ -65,6 +77,8 @@ npm run backend:seed
 ```bash
 cp .env.example .env
 ```
+
+On Windows: `copy .env.example .env`.
 
 Both services read this one file. The frontend reads it through Next.js, and
 the backend loads it with a small helper in `backend/core/settings.py`. Real
@@ -121,9 +135,16 @@ cd backend && ../.venv/bin/python manage.py createsuperuser
 | `npm run lint` | ESLint over the frontend |
 | `npm test` | The Vitest suite |
 | `npm run backend:dev` | The Django dev server on port 8000 |
+| `npm run backend:setup` | Create the virtualenv and install the requirements |
 | `npm run backend:migrate` | Apply the migrations |
 | `npm run backend:seed` | Load the demo data |
 | `npm run backend:test` | The pytest suite |
+| `npm run backend:shell` | The Django shell |
+| `npm run backend:superuser` | Create a Django admin user |
+
+These all go through `scripts/backend.mjs`, which finds the virtualenv
+interpreter for your platform (`.venv\Scripts\python.exe` on Windows,
+`.venv/bin/python` elsewhere) and runs it inside `backend/`.
 
 ## Docker
 

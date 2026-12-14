@@ -12,6 +12,7 @@ The Library Management System in detail. Start with the
 | [API reference](api-reference.md) | Every endpoint, who may call it, and its payload |
 | [Authentication](authentication.md) | The cookies, the CSRF protection, and the revocation |
 | [Setup](setup.md) | Local setup, Docker, and every environment variable |
+| [Windows setup](local-setup-windows.md) | The same, natively on Windows, without Docker |
 | [Testing](testing.md) | What the two suites cover and how to run them |
 
 ## How the pieces fit
