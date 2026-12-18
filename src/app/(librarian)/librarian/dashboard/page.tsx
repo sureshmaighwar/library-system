@@ -56,8 +56,10 @@ export default function DashboardPage() {
 
 async function Dashboard() {
   await connection();
-  const user = await getCurrentUser();
-  const dashboard = await getLibrarianDashboard();
+  const [user, dashboard] = await Promise.all([
+    getCurrentUser(),
+    getLibrarianDashboard(),
+  ]);
   const name = user?.name?.trim() || "Librarian";
   const today = new Intl.DateTimeFormat("en-US", { dateStyle: "full" }).format(new Date());
 

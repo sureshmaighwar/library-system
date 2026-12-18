@@ -17,8 +17,12 @@ export default function HomePage() {
 
 async function HomeShelf() {
   await connection();
-  const user = await getCurrentUser();
-  const { items, total } = await listCatalogue({ page: 1, pageSize: 24 });
+  // Session + catalogue ek saath — sequential delay khatam
+  const [user, catalogue] = await Promise.all([
+    getCurrentUser(),
+    listCatalogue({ page: 1, pageSize: 24 }),
+  ]);
+  const { items, total } = catalogue;
 
   return (
     <div className="min-h-screen">

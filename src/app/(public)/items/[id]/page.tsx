@@ -98,7 +98,9 @@ async function ItemDetail({ params }: { params: Promise<{ id: string }> }) {
         <p className="text-sm leading-6 text-slate-700">{item.description || "No description yet."}</p>
         {existingLoan ? (
           <p className="rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-900">
-            {`You have this book out. Status: ${existingLoan.status === "OVERDUE" ? "Overdue" : "Active"}. Due ${formatDate(existingLoan.dueDate)}.`}
+            {`You have this book out. Status: ${
+              existingLoan.status === "OVERDUE" ? "Overdue" : "Active"
+            }. Due ${formatDate(existingLoan.dueDate)}.`}
           </p>
         ) : null}
       </div>
